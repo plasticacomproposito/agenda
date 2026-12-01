@@ -2,15 +2,15 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
+<meta name="theme-color" content="#F4F1EA">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Agenda · Plástica com Propósito</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@500;600&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#F2F3F6;--surface:#fff;--ink:#241B28;--muted:#6B6573;--line:#E2DFE6;--plum:#7A3E65;--plum-soft:#F1E4EC;--sage:#4E8070;--danger:#B3382F;
+:root{--bg:#F4F1EA;--surface:#FFFDF9;--ink:#2F2A24;--muted:#7B7367;--line:#E5DECF;--plum:#94702A;--plum-soft:#F4EBD5;--sage:#6F8A78;--danger:#B3382F;
 --serif:'Fraunces',Georgia,serif;--sans:'DM Sans',system-ui,sans-serif;
-box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#17121A;--surface:#211A25;--ink:#F1ECF3;--muted:#A59DAE;--line:#352D3A;--plum:#D28CB8;--plum-soft:#3A2634;--sage:#7FB6A3;--danger:#F08A80;color-scheme:dark}}
+color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--sans)}
 .wrap{max-width:960px;margin:0 auto;padding:20px 16px 48px}
@@ -23,10 +23,9 @@ select:focus-visible,input:focus-visible,button:focus-visible{outline:2px solid 
 .grid{display:grid;grid-template-columns:1fr 300px;gap:20px}
 @media(max-width:800px){.grid{grid-template-columns:1fr}}
 .bar{display:flex;align-items:center;gap:8px;margin-bottom:12px}
-.bar h2{font:600 20px var(--serif);margin:0 auto 0 4px;text-transform:capitalize}
+.bar h2{font:600 20px var(--serif);margin:0 auto 0 4px}.bar h2::first-letter{text-transform:uppercase}
 button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:8px 12px}
 button.pri{background:var(--plum);border-color:var(--plum);color:#fff;font-weight:600}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) button.pri{color:#1b1220}}
 .slot{display:grid;grid-template-columns:64px 1fr auto;gap:12px;align-items:start;background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--plum);border-radius:10px;padding:12px 14px;margin-bottom:10px}
 .slot time{font:600 18px var(--serif)}
 .slot b{display:block}.slot span{color:var(--muted);font-size:14px}
