@@ -3,6 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="theme-color" content="#F4F1EA">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Agenda">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Agenda · Plástica com Propósito</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
@@ -217,6 +222,7 @@ function render(){
  pushPreview();
 }
 document.querySelectorAll('[data-v]').forEach(function(b){b.onclick=function(){view=b.dataset.v;render()}});
+$('goto').onclick=function(){try{this.showPicker()}catch(e){}};
 $('goto').onchange=function(){if($('goto').value){cur=parse($('goto').value);render()}};
 function fillLegend(){$('legend').innerHTML=USERS.filter(function(u){return u.role!=='adm'}).map(function(u){return '<span><i style="background:'+u.color+'"></i>'+u.name+'</span>'}).join('')}
 var patients=[];
@@ -260,6 +266,7 @@ $('lf').onsubmit=async function(e){e.preventDefault();$('lerr').textContent='';
  uid=r.data.user.id;$('lp').value='';await load()};
 $('out').onclick=async function(){await SB.auth.signOut();location.reload()};
 SB.auth.getSession().then(function(r){if(r.data.session){uid=r.data.session.user.id;load()}});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 </script>
 </body>
 </html>
