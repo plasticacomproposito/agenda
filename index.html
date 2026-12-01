@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Agenda · Plástica com Propósito</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@500;600&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F2F3F6;--surface:#fff;--ink:#241B28;--muted:#6B6573;--line:#E2DFE6;--plum:#7A3E65;--plum-soft:#F1E4EC;--sage:#4E8070;--danger:#B3382F;
+--serif:'Fraunces',Georgia,serif;--sans:'DM Sans',system-ui,sans-serif;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#17121A;--surface:#211A25;--ink:#F1ECF3;--muted:#A59DAE;--line:#352D3A;--plum:#D28CB8;--plum-soft:#3A2634;--sage:#7FB6A3;--danger:#F08A80;color-scheme:dark}}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--sans)}
+.wrap{max-width:960px;margin:0 auto;padding:20px 16px 48px}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:20px}
+h1{font:600 24px/1.2 var(--serif);margin:0}h1 small{display:block;font:400 13px var(--sans);color:var(--muted);margin-top:2px}
+label{font-size:13px;color:var(--muted);display:block;margin-bottom:4px}
+select,input{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:9px 10px;width:100%}
+select:focus-visible,input:focus-visible,button:focus-visible{outline:2px solid var(--plum);outline-offset:2px}
+.who{min-width:240px}
+.grid{display:grid;grid-template-columns:1fr 300px;gap:20px}
+@media(max-width:800px){.grid{grid-template-columns:1fr}}
+.bar{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.bar h2{font:600 20px var(--serif);margin:0 auto 0 4px;text-transform:capitalize}
+button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:8px 12px}
+button.pri{background:var(--plum);border-color:var(--plum);color:#fff;font-weight:600}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) button.pri{color:#1b1220}}
+.slot{display:grid;grid-template-columns:64px 1fr auto;gap:12px;align-items:start;background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--plum);border-radius:10px;padding:12px 14px;margin-bottom:10px}
+.slot time{font:600 18px var(--serif)}
+.slot b{display:block}.slot span{color:var(--muted);font-size:14px}
+.acts{display:flex;gap:6px}.acts button{padding:4px 8px;font-size:13px}.acts .del{color:var(--danger)}
+.empty{padding:28px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:10px}
+.side>section{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px}
+.side h3{font:600 17px var(--serif);margin:0 0 12px}
+.f{margin-bottom:10px}
+.phone{background:var(--plum-soft);border-radius:14px;padding:12px 14px;font-size:14px}
+.phone p{margin:0 0 4px}.phone .t{font-size:12px;color:var(--muted);margin-bottom:6px}
+.note{font-size:13px;color:var(--muted);margin:10px 0 0}
+textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:9px 10px;width:100%;resize:vertical;min-height:64px}
+textarea:focus-visible{outline:2px solid var(--plum);outline-offset:2px}
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:end;justify-content:space-between;margin-bottom:12px}
+.seg{display:flex}.seg button{border-radius:0;margin-left:-1px}.seg button:first-child{border-radius:8px 0 0 8px;margin:0}.seg button:last-child{border-radius:0 8px 8px 0}
+[aria-pressed="true"]{background:var(--plum-soft);color:var(--plum);border-color:var(--plum);font-weight:600;position:relative}
+.goto{display:flex;align-items:center;gap:8px}.goto label{margin:0}.goto input{width:auto}
+.scroll{overflow-x:auto}
+.week,.month{display:grid;grid-template-columns:repeat(7,minmax(92px,1fr));gap:6px;min-width:650px}
+.col,.cell{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px;min-height:120px;cursor:pointer}
+.cell{min-height:92px}.cell.off{opacity:.45}
+.col.today,.cell.today{border-color:var(--plum);box-shadow:inset 0 0 0 1px var(--plum)}
+.col b,.cell b{display:block;font-size:13px;margin-bottom:6px;text-transform:capitalize}
+.hd{font-size:12px;color:var(--muted);text-align:center;text-transform:capitalize}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;margin-bottom:10px}.legend i{display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:6px;vertical-align:-1px}
+.chip{font-size:12px;color:#fff;border-radius:6px;padding:2px 6px;margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip.mine{box-shadow:0 0 0 2px var(--ink)}
+.more{font-size:12px;color:var(--muted)}.none{color:var(--muted)}
+.alert{margin-top:6px;font-size:14px;background:var(--plum-soft);border-radius:6px;padding:6px 8px;color:var(--ink)}
+.slot[data-id],.chip[data-id]{cursor:pointer}
+dialog{border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);max-width:420px;width:calc(100% - 32px);padding:18px}
+dialog::backdrop{background:rgba(0,0,0,.45)}dialog h3{margin:0 0 8px}dialog h4{margin:14px 0 6px;font-size:14px}dialog p{margin:6px 0}
+.hv{font-size:13px;color:var(--muted);margin:3px 0}
+.lg{font-size:13px;padding:7px 0;border-top:1px solid var(--line);cursor:pointer}.lg span{color:var(--muted)}
+.tabs{display:flex;gap:8px;margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+#histpage{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;max-width:720px}#histpage h2{font:600 20px var(--serif);margin:0 0 8px}
+.tag{display:inline-block;font-size:12px;background:var(--plum-soft);color:var(--plum);border-radius:99px;padding:2px 10px}
+[hidden]{display:none!important}
+#login{max-width:340px;margin:12vh auto;padding:24px;background:var(--surface);border:1px solid var(--line);border-radius:14px}
+.who{display:flex;gap:10px;align-items:center;min-width:0;font-size:14px}
+</style>
+</head>
+<body>
+<div id="login"><h1>Plástica com Propósito<small>Agenda cirúrgica compartilhada</small></h1>
+<form id="lf" style="margin-top:18px"><div class="f"><label for="ln">Nome e sobrenome</label><input id="ln" autocomplete="username"></div>
+<div class="f"><label for="lp">Senha</label><input id="lp" type="password" autocomplete="current-password"></div>
+<button class="pri" style="width:100%">Entrar</button><p class="note" id="lerr" style="color:var(--danger)"></p>
+<p class="note">Para trocar a senha, fale com a administração.</p></form></div>
+<div class="wrap" id="app" hidden>
+<header>
+ <h1>Plástica com Propósito<small>Agenda cirúrgica compartilhada</small></h1>
+ <div class="who"><span id="whoami"></span><button id="out">Sair</button></div>
+</header>
+<dialog id="dlg"></dialog>
+<nav class="tabs" aria-label="Seções"><button data-t="ag">Agenda</button><button data-t="hi" id="tabhi">Histórico de alterações</button></nav>
+<section id="histpage" style="display:none"><h2>Histórico de alterações</h2><div id="log"></div></section>
+<div class="grid" id="agpage">
+ <main>
+  <div class="bar">
+   <button id="prev" aria-label="Dia anterior">‹</button>
+   <h2 id="title"></h2>
+   <button id="today">Hoje</button>
+   <button id="next" aria-label="Próximo dia">›</button>
+  </div>
+  <div class="tools">
+   <div class="seg" role="group" aria-label="Visualização"><button data-v="day">Dia</button><button data-v="week">Semana</button><button data-v="month">Mês</button></div>
+   <div class="goto"><label for="goto">Ir para o dia</label><input id="goto" type="date"></div>
+  </div>
+  <div class="legend" id="legend"></div>
+  <div class="scroll" id="list"></div>
+ </main>
+ <aside class="side">
+  <section>
+   <h3 id="formTitle">Novo horário</h3>
+   <div class="f"><label for="ft">Tipo de atendimento</label><select id="ft"></select></div>
+   <div class="f"><label for="fs">Profissional responsável</label><select id="fs"></select></div>
+   <div class="f"><label for="npn">Paciente</label><input id="npn" placeholder="Nome completo" autocomplete="off"><input id="npt" type="tel" placeholder="Telefone com DDD" style="margin-top:6px"></div>
+   <div class="f"><label for="fx">Procedimento ou foco do atendimento</label><input id="fx" list="procs" placeholder="Ex.: Abdominoplastia"><datalist id="procs"></datalist></div>
+   <div class="f"><label for="fh">Horário</label><input id="fh" type="time" value="08:00"></div>
+   <div class="f"><label for="fo">Observações (alergias, cuidados, evolução da paciente)</label><textarea id="fo"></textarea></div>
+   <button class="pri" id="save" style="width:100%">Adicionar horário</button>
+   <p class="note" id="err" style="color:var(--danger)"></p>
+  </section>
+  <section>
+   <h3>Alerta de início do dia</h3>
+   <div class="phone" id="push"></div>
+   <button id="sim" style="width:100%;margin-top:10px">Simular alerta das 06:00</button>
+   <p class="note">Cada pessoa recebe no celular a lista do dia: o administrador recebe tudo; cada cirurgião recebe as suas cirurgias e as observações do dia; a nutricionista recebe as suas consultas, com as observações das pacientes.</p>
+  </section>
+ </aside>
+</div>
+</div>
+<script>
+var SB=supabase.createClient('https://qvpnnovyohixtuppqefg.supabase.co','sb_publishable_QrUlNMxfCJ_6pnLRS81D5w_2LqSYjNI');
+var USERS=[],uid=null,shown=false;
+var ROLE={administrador:'adm',cirurgiao:'cir',nutricionista:'nut'},TIPO={cir:'cirurgia',pre:'pre_operatorio',pos:'pos_operatorio',nut:'consulta_nutricional'},REV={},ACAO={criado:'Criado',editado:'Editado',remarcado:'Remarcado',cancelado:'Cancelado'};
+for(var _k in TIPO)REV[TIPO[_k]]=_k;
+function EMAIL(n){return n.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z\s]/g,'').trim().replace(/\s+/g,'.')+'@agenda.example.com'}
+function erro(e){var m=(e&&e.message)||'';if((e&&e.code==='23505')||/duplicate|unique/i.test(m))return 'Já existe um atendimento deste profissional neste horário.';if(/row-level security|permission/i.test(m))return 'Você não tem permissão para esta ação.';return 'Erro: '+m}
+var PROCS=['Abdominoplastia','Lipoaspiração','Mamoplastia de aumento','Rinoplastia','Blefaroplastia','Lifting facial'];
+function iso(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+var base=new Date();
+function off(n){var d=new Date(base);d.setDate(d.getDate()+n);return iso(d)}
+var appts=[];
+var cur=new Date(base),me=null,editing=null;
+var $=function(i){return document.getElementById(i)};
+function nm(id){var u=USERS.filter(function(u){return u.id===id})[0];return u?u.name:'—'}
+function esc(t){var e=document.createElement('div');e.textContent=t;return e.innerHTML}
+function dayList(d){return appts.filter(function(a){return a.date===d&&!a.canceled}).sort(function(a,b){return a.time<b.time?-1:1})}
+function renderDay(){
+ var d=iso(cur),isAdm=me.role==='adm';
+ $('title').textContent=cur.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'});
+ var l=dayList(d);
+ $('list').innerHTML=l.length?l.map(function(a){
+  return '<div class="slot" data-id="'+a.id+'" style="border-left-color:'+col(a.s)+'"><time>'+a.time+'</time><div><b>'+esc(a.p)+'</b><span>'+esc(kindLabel(a))+' · '+nm(a.s)+'</span>'+(a.o?'<div class="alert">⚠ '+esc(a.o)+'</div>':'')+'</div>'+
+  (canEdit(a)?'<div class="acts"><button data-e="'+a.id+'">Editar</button><button class="del" data-d="'+a.id+'">Cancelar</button></div>':'<span class="tag">'+(a.s===me.id?'Seu atendimento':'Equipe')+'</span>')+'</div>'}).join('')
+  :'<div class="empty">Nenhum atendimento neste dia. Use “Novo horário” para adicionar.</div>';
+ pushPreview();
+}
+function pushPreview(){
+ var l=dayList(iso(cur)).filter(function(a){return me.role==='adm'||a.s===me.id});
+ var h=cur.toLocaleDateString('pt-BR',{day:'numeric',month:'short'});
+ if(!l.length){$('push').innerHTML='<div class="t">Plástica com Propósito · 06:00</div><p>Nenhum atendimento em '+h+' para você.</p>';return}
+ $('push').innerHTML='<div class="t">Plástica com Propósito · 06:00</div><p><b>Hoje, '+h+': '+l.length+' atendimento'+(l.length>1?'s':'')+'</b></p>'+
+  l.map(function(a){return '<p>'+a.time+' · '+esc(a.p)+' · '+esc(kindLabel(a))+(me.role==='adm'?' · '+nm(a.s):'')+(a.o?'<br>⚠ '+esc(a.o):'')+'</p>'}).join('')+extra()}
+function fill(){
+ $('procs').innerHTML=PROCS.map(function(p){return '<option value="'+p+'">'}).join('')}
+function reset(){editing=null;$('npn').value='';$('npt').value='';$('fx').value='';$('fh').value='08:00';$('fo').value='';setKinds();$('formTitle').textContent='Novo horário';$('save').textContent='Adicionar horário';$('err').textContent=''}
+$('prev').onclick=function(){step(-1)};
+$('next').onclick=function(){step(1)};
+$('today').onclick=function(){cur=new Date(base);render()};
+$('sim').onclick=function(){pushPreview();var b=$('push');b.style.outline='2px solid var(--plum)';setTimeout(function(){b.style.outline='none'},900)};
+$('save').onclick=async function(){
+ var p=$('npn').value.trim(),ph=$('npt').value.trim(),x=$('fx').value.trim(),h=$('fh').value,s=$('fs').value,o=$('fo').value.trim(),k=$('ft').value;
+ if(!p||(k==='cir'&&!x)||!h){$('err').textContent='Preencha paciente, '+(k==='cir'?'procedimento e ':'')+'horário.';return}
+ if(appts.some(function(a){return a.date===iso(cur)&&a.time===h&&a.s===s&&!a.canceled&&a.id!==editing})){$('err').textContent=nm(s)+' já tem um atendimento às '+h+'. Escolha outro horário.';return}
+ $('save').disabled=true;$('err').textContent='';
+ try{
+  var ex=patients.filter(function(q){return norm(q.name)===norm(p)})[0],pid,r;
+  if(ex){pid=ex.id;if(ph&&ph!==ex.phone){r=await SB.from('pacientes').update({telefone:ph}).eq('id',pid);if(r.error)throw r.error}}
+  else{r=await SB.from('pacientes').insert({nome:p,telefone:ph||null}).select().single();if(r.error)throw r.error;pid=r.data.id}
+  var cur0=editing?appts.filter(function(a){return a.id===editing})[0].date:iso(cur);
+  var row={tipo:TIPO[k],paciente_id:pid,profissional_id:s,data:cur0,hora:h,procedimento:x||null,observacoes:o||null};
+  r=editing?await SB.from('atendimentos').update(row).eq('id',editing):await SB.from('atendimentos').insert(row);
+  if(r.error)throw r.error;
+  reset();await load();
+ }catch(e){$('err').textContent=erro(e)}
+ $('save').disabled=false};
+$('list').onclick=function(e){
+ var t=e.target;
+ var c=t.closest('[data-id]');if(c&&!t.dataset.d&&!t.dataset.e){showDetail(c.dataset.id);return}
+ var g=t.closest('[data-go]');if(g){cur=parse(g.dataset.go);view='day';render();return}
+ if(t.dataset.d){cancelAppt(t.dataset.d);return}
+ if(t.dataset.e){var a=appts.filter(function(a){return a.id===t.dataset.e})[0];editing=a.id;
+  $('npn').value=a.p;$('npt').value=a.pid?pt(a.pid).phone:'';$('fx').value=a.x;$('fh').value=a.time;setKinds();$('ft').value=a.k||'cir';defResp();$('fs').value=a.s;$('fo').value=a.o||'';$('formTitle').textContent='Editar horário';$('save').textContent='Salvar alterações'}};
+function col(id){var u=USERS.filter(function(u){return u.id===id})[0];return u&&u.color||'#777'}
+var KINDS={cir:'Cirurgia',pre:'Pré-operatório',pos:'Pós-operatório',nut:'Consulta nutricional'},ABR={pre:'pré',pos:'pós',nut:'nutri'};
+function kindLabel(a){var k=a.k||'cir';return k==='cir'?a.x:KINDS[k]+(a.x?' · '+a.x:'')}
+function canEdit(a){return me.role==='adm'||(me.role==='nut'&&a.s===me.id&&(a.k||'cir')!=='cir')}
+function defResp(){var k=$('ft').value,pool=USERS.filter(function(u){return k==='cir'?u.role==='cir':u.role==='nut'});
+ $('fs').innerHTML=pool.map(function(u){return '<option value="'+u.id+'">'+u.name+'</option>'}).join('');
+ if(pool.some(function(u){return u.id===me.id}))$('fs').value=me.id}
+function setKinds(){var ks=me.role==='adm'?['cir','pre','pos','nut']:me.role==='cir'?['cir']:['pre','pos','nut'];
+ $('ft').innerHTML=ks.map(function(k){return '<option value="'+k+'">'+KINDS[k]+'</option>'}).join('');defResp()}
+var view='day';
+function parse(s){var p=s.split('-');return new Date(+p[0],+p[1]-1,+p[2])}
+function step(n){if(view==='day')cur.setDate(cur.getDate()+n);else if(view==='week')cur.setDate(cur.getDate()+7*n);else cur=new Date(cur.getFullYear(),cur.getMonth()+n,1);render()}
+function chip(a){return '<div class="chip'+(a.s===me.id?' mine':'')+'" data-id="'+a.id+'" style="background:'+col(a.s)+'" title="'+esc(a.p+' · '+kindLabel(a)+' · '+nm(a.s))+'">'+a.time+' '+esc(a.p.split(' ')[0])+(a.k&&a.k!=='cir'?' ('+ABR[a.k]+')':'')+(a.o?' ⚠':'')+'</div>'}
+function render(){
+ document.querySelectorAll('[data-v]').forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.v===view))});
+ $('goto').value=iso(cur);renderLog();
+ if(view==='day'){renderDay();return}
+ var h='',td=iso(base);
+ if(view==='week'){
+  var s=new Date(cur);s.setDate(s.getDate()-s.getDay());
+  for(var i=0;i<7;i++){var d=new Date(s);d.setDate(s.getDate()+i);var k=iso(d);
+   h+='<div class="col'+(k===td?' today':'')+'" data-go="'+k+'"><b>'+d.toLocaleDateString('pt-BR',{weekday:'short',day:'numeric'})+'</b>'+(dayList(k).map(chip).join('')||'<span class="none">—</span>')+'</div>'}
+  var e=new Date(s);e.setDate(s.getDate()+6);
+  $('title').textContent=s.toLocaleDateString('pt-BR',{day:'numeric',month:'short'})+' – '+e.toLocaleDateString('pt-BR',{day:'numeric',month:'short'});
+  $('list').innerHTML='<div class="week">'+h+'</div>';
+ }else{
+  var f=new Date(cur.getFullYear(),cur.getMonth(),1),st=new Date(f);st.setDate(1-f.getDay());
+  for(var j=0;j<7;j++){var w=new Date(2024,0,7+j);h+='<div class="hd">'+w.toLocaleDateString('pt-BR',{weekday:'short'})+'</div>'}
+  for(var n=0;n<42;n++){var c=new Date(st);c.setDate(st.getDate()+n);var q=iso(c),l=dayList(q);
+   h+='<div class="cell'+(c.getMonth()!==cur.getMonth()?' off':'')+(q===td?' today':'')+'" data-go="'+q+'"><b>'+c.getDate()+'</b>'+l.slice(0,2).map(chip).join('')+(l.length>2?'<div class="more">+'+(l.length-2)+' cirurgias</div>':'')+'</div>'}
+  $('title').textContent=cur.toLocaleDateString('pt-BR',{month:'long',year:'numeric'});
+  $('list').innerHTML='<div class="month">'+h+'</div>';
+ }
+ pushPreview();
+}
+document.querySelectorAll('[data-v]').forEach(function(b){b.onclick=function(){view=b.dataset.v;render()}});
+$('goto').onchange=function(){if($('goto').value){cur=parse($('goto').value);render()}};
+function fillLegend(){$('legend').innerHTML=USERS.filter(function(u){return u.role!=='adm'}).map(function(u){return '<span><i style="background:'+u.color+'"></i>'+u.name+'</span>'}).join('')}
+var patients=[];
+function pt(id){return patients.filter(function(p){return p.id===id})[0]||{name:'',phone:''}}
+function norm(s){return s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').trim()}
+function fillPts(sel){var _l=patients.slice().sort(function(a,b){return a.name.localeCompare(b.name,'pt-BR')}).map(function(p){return '<option value="'+esc(p.name)+'">'}).join('')}
+function hist(a,txt){(a.h=a.h||[]).push({n:++seq,t:new Date().toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}),who:me.name,txt:txt})}
+async function cancelAppt(id){var r=await SB.from('atendimentos').update({cancelado:true}).eq('id',id);if(r.error){$('err').textContent=erro(r.error);return}if(editing===id)reset();await load()}
+function showDetail(id){var a=appts.filter(function(x){return x.id===id})[0];if(!a)return;var ph=a.pid?pt(a.pid).phone:'';
+ $('dlg').innerHTML='<h3>'+esc(a.p)+(a.canceled?' (cancelado)':'')+'</h3><p>'+esc(kindLabel(a))+'<br>'+a.date.split('-').reverse().join('/')+' às '+a.time+' · '+nm(a.s)+'</p><p>Telefone: '+(ph?esc(ph):'não informado')+'</p>'+(a.o?'<div class="alert">⚠ '+esc(a.o)+'</div>':'')+'<h4>Histórico</h4>'+((a.h||[]).map(function(e){return '<div class="hv">'+e.t+' · '+esc(e.who)+' · '+esc(e.txt)+'</div>'}).join('')||'<div class="hv">Sem alterações.</div>')+'<p><button id="cl">Fechar</button></p>';
+ $('dlg').showModal();$('cl').onclick=function(){$('dlg').close()}}
+function renderLog(){$('tabhi').hidden=me.role!=='adm';if(me.role!=='adm')tab='ag';
+ $('agpage').style.display=tab==='ag'?'':'none';$('histpage').style.display=tab==='hi'?'':'none';
+ document.querySelectorAll('[data-t]').forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.t===tab))});if(me.role!=='adm')return;var ev=[];
+ appts.forEach(function(a){(a.h||[]).forEach(function(e){ev.push({e:e,a:a})})});ev.sort(function(x,y){return y.e.n-x.e.n});
+ $('log').innerHTML=ev.length?ev.map(function(o){return '<div class="lg" data-hid="'+o.a.id+'"><b>'+esc(o.e.txt)+'</b> · '+esc(o.a.p)+'<br><span>'+o.e.t+' · '+esc(o.e.who)+'</span></div>'}).join(''):'<p class="note">Nenhuma alteração registrada ainda.</p>'}
+function extra(){if(me.role!=='cir')return '';var o=dayList(iso(cur)).filter(function(a){return a.o&&a.s!==me.id});
+ return o.length?'<p><b>Observações do dia</b></p>'+o.map(function(a){return '<p>⚠ '+esc(a.p)+': '+esc(a.o)+'</p>'}).join(''):''}
+fill();$('ft').onchange=defResp;
+var tab='ag';document.querySelectorAll('[data-t]').forEach(function(b){b.onclick=function(){tab=b.dataset.t;render()}});
+$('npn').oninput=function(){var e=patients.filter(function(p){return norm(p.name)===norm($('npn').value)})[0];if(e&&e.phone&&!$('npt').value)$('npt').value=e.phone};
+$('log').onclick=function(e){var c=e.target.closest('[data-hid]');if(c)showDetail(c.dataset.hid)};
+async function load(){
+ var r=await Promise.all([SB.from('perfis').select('*').eq('ativo',true),SB.from('pacientes').select('*'),SB.from('atendimentos').select('*'),SB.from('historico').select('*').order('id')]);
+ for(var i=0;i<r.length;i++)if(r[i].error){$('err').textContent=erro(r[i].error);return}
+ USERS=r[0].data.map(function(u){return{id:u.id,name:u.nome,role:ROLE[u.cargo],color:u.cor}});
+ patients=r[1].data.map(function(p){return{id:p.id,name:p.nome,phone:p.telefone||''}});
+ var hs={};r[3].data.forEach(function(e){(hs[e.atendimento_id]=hs[e.atendimento_id]||[]).push({n:e.id,t:new Date(e.feito_em).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}),who:nm(e.feito_por),txt:ACAO[e.acao]+(e.detalhe?': '+e.detalhe:'')})});
+ appts=r[2].data.map(function(a){return{id:a.id,date:a.data,time:a.hora.slice(0,5),s:a.profissional_id,pid:a.paciente_id,p:pt(a.paciente_id).name,x:a.procedimento||'',o:a.observacoes||'',k:REV[a.tipo],canceled:a.cancelado,h:hs[a.id]||[]}});
+ me=USERS.filter(function(u){return u.id===uid})[0];
+ if(!me){await SB.auth.signOut();$('lerr').textContent='Usuário sem acesso. Fale com a administração.';$('login').hidden=false;$('app').hidden=true;shown=false;return}
+ if(!shown){shown=true;$('login').hidden=true;$('app').hidden=false;
+  $('whoami').textContent=me.name+' · '+({adm:'administrador',cir:'cirurgião',nut:'nutricionista'}[me.role]);
+  setKinds();fillLegend();
+  var tm;function later(){clearTimeout(tm);tm=setTimeout(load,400)}
+  SB.channel('agenda').on('postgres_changes',{event:'*',schema:'public',table:'atendimentos'},later).on('postgres_changes',{event:'*',schema:'public',table:'pacientes'},later).subscribe()}
+ render()}
+$('lf').onsubmit=async function(e){e.preventDefault();$('lerr').textContent='';
+ var r=await SB.auth.signInWithPassword({email:EMAIL($('ln').value),password:$('lp').value});
+ if(r.error){$('lerr').textContent='Nome ou senha incorretos.';return}
+ uid=r.data.user.id;$('lp').value='';await load()};
+$('out').onclick=async function(){await SB.auth.signOut();location.reload()};
+SB.auth.getSession().then(function(r){if(r.data.session){uid=r.data.session.user.id;load()}});
+</script>
+</body>
+</html>
