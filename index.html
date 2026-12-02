@@ -118,6 +118,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}dialog h3{margin:0 0 8px}dialog h4{m
    <h3>Alerta de início do dia</h3>
    <div class="phone" id="push"></div>
    <button id="sim" style="width:100%;margin-top:10px">Simular alerta das 06:00</button>
+   <button id="alerta" class="pri" style="width:100%;margin-top:10px">Ativar alertas neste aparelho</button><p class="note" id="alertamsg"></p>
    <p class="note">Cada pessoa recebe no celular a lista do dia: o administrador recebe tudo; cada cirurgião recebe as suas cirurgias e as observações do dia; a nutricionista recebe as suas consultas, com as observações das pacientes.</p>
   </section>
  </aside>
@@ -256,7 +257,7 @@ async function load(){
  if(!me){await SB.auth.signOut();$('lerr').textContent='Usuário sem acesso. Fale com a administração.';$('login').hidden=false;$('app').hidden=true;shown=false;return}
  if(!shown){shown=true;$('login').hidden=true;$('app').hidden=false;
   $('whoami').textContent=me.name+' · '+({adm:'administrador',cir:'cirurgião',nut:'nutricionista'}[me.role]);
-  setKinds();fillLegend();
+  setKinds();fillLegend();statusAlerta();
   var tm;function later(){clearTimeout(tm);tm=setTimeout(load,400)}
   SB.channel('agenda').on('postgres_changes',{event:'*',schema:'public',table:'atendimentos'},later).on('postgres_changes',{event:'*',schema:'public',table:'pacientes'},later).subscribe()}
  render()}
@@ -264,8 +265,23 @@ $('lf').onsubmit=async function(e){e.preventDefault();$('lerr').textContent='';
  var r=await SB.auth.signInWithPassword({email:EMAIL($('ln').value),password:$('lp').value});
  if(r.error){$('lerr').textContent='Nome ou senha incorretos.';return}
  uid=r.data.user.id;$('lp').value='';await load()};
-$('out').onclick=async function(){await SB.auth.signOut();location.reload()};
+$('out').onclick=async function(){try{var rg=await navigator.serviceWorker.ready,sb=await rg.pushManager.getSubscription();if(sb)await SB.from('push_inscricoes').delete().eq('endpoint',sb.endpoint)}catch(e){}
+ await SB.auth.signOut();location.reload()};
 SB.auth.getSession().then(function(r){if(r.data.session){uid=r.data.session.user.id;load()}});
+var VAPID='BBRhn7Ut22C_iok6C0l11YozQLZiR-zgya9hiygW1JYrkuH8Fxja2rYl80TGTneHLRx1Tpoo_16ajKYyhRrL4JM';
+function b64(u){var p='='.repeat((4-u.length%4)%4),b=(u+p).replace(/-/g,'+').replace(/_/g,'/'),r=atob(b),o=new Uint8Array(r.length);for(var i=0;i<r.length;i++)o[i]=r.charCodeAt(i);return o}
+async function statusAlerta(){var m=$('alertamsg'),b=$('alerta');
+ if(!('serviceWorker' in navigator)||!('PushManager' in window)||!window.Notification){b.hidden=true;m.textContent='Para receber alertas no iPhone, abra o app pelo ícone da tela inicial.';return}
+ if(Notification.permission==='denied'){b.hidden=true;m.textContent='Notificações bloqueadas. No iPhone: Ajustes → Notificações → Agenda.';return}
+ try{var rg=await navigator.serviceWorker.ready,sb=await rg.pushManager.getSubscription();
+  if(sb&&Notification.permission==='granted'){var q=await SB.from('push_inscricoes').select('id').eq('endpoint',sb.endpoint);
+   if(q.data&&q.data.length){b.textContent='Alertas ativos neste aparelho';b.disabled=true;return}}}catch(e){}}
+$('alerta').onclick=async function(){try{
+  var pm=await Notification.requestPermission();if(pm!=='granted'){$('alertamsg').textContent='Permissão não concedida.';return}
+  var rg=await navigator.serviceWorker.ready,sb=await rg.pushManager.getSubscription()||await rg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64(VAPID)});
+  var j=sb.toJSON(),r=await SB.from('push_inscricoes').upsert({usuario_id:me.id,endpoint:j.endpoint,chaves:j.keys},{onConflict:'endpoint'});
+  if(r.error)throw r.error;await statusAlerta();$('alertamsg').textContent='Pronto! Você receberá o alerta todos os dias às 06:00.'
+ }catch(e){$('alertamsg').textContent=erro(e)}};
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 </script>
 </body>
