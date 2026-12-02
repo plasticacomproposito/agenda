@@ -130,6 +130,13 @@ input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;text-a
 .week{grid-template-columns:1fr;min-width:0}.col{min-height:0}
 .tabs{gap:13px}.tabs button{font-size:13.5px}
 }
+.slot time small{display:block;font:400 11px var(--sans);color:var(--muted);margin-top:5px;letter-spacing:.02em}
+.st{display:inline-block;font-style:normal;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;padding:2px 9px;border-radius:99px;background:#EFEBE1;color:var(--muted);margin-left:6px}
+.st.confirmado{background:#E3EEE7;color:#376650}.st.realizado{background:#EFE6CC;color:#7A5E1D}
+#pacpage{background:var(--surface);border:1px solid var(--line);border-radius:20px;box-shadow:var(--sh);padding:22px;max-width:720px}
+#pacpage h2{font:500 26px/1.1 var(--serif);margin:0 0 14px}
+.pc{padding:12px 6px;border-top:1px solid var(--line);cursor:pointer}.pc b{display:block}.pc span{font-size:13px;color:var(--muted)}.pc:hover{background:#FBF7EC}
+.pr{font-size:13px;padding:7px 0;border-top:1px solid var(--line);cursor:pointer}
 </style>
 </head>
 <body>
@@ -144,8 +151,9 @@ input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;text-a
  <div class="who"><span id="whoami"></span><button id="out">Sair</button></div>
 </header>
 <dialog id="dlg"></dialog>
-<nav class="tabs" aria-label="Seções"><button data-t="ag">Agenda</button><button data-t="novo">Novo horário</button><button data-t="alerta">Notificações</button><button data-t="hi" id="tabhi">Histórico</button></nav>
+<nav class="tabs" aria-label="Seções"><button data-t="ag">Agenda</button><button data-t="novo">Novo horário</button><button data-t="pac">Pacientes</button><button data-t="alerta">Notificações</button><button data-t="hi" id="tabhi">Histórico</button></nav>
 <section id="histpage" style="display:none"><h2>Histórico de alterações</h2><div id="log"></div></section>
+<section id="pacpage" style="display:none"><h2>Pacientes</h2><input id="psq" type="search" placeholder="Buscar por nome ou telefone" style="margin-bottom:12px"><div id="plist"></div></section>
 <div class="grid" id="agpage">
  <main>
   <div class="bar">
@@ -170,6 +178,7 @@ input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;text-a
    <div class="f"><label for="fx">Procedimento ou foco do atendimento</label><input id="fx" list="procs" placeholder="Ex.: Abdominoplastia"><datalist id="procs"></datalist></div>
    <div class="f"><label for="fd">Data</label><input id="fd" type="date"></div>
    <div class="f"><label for="fh">Horário</label><input id="fh" type="time" value="08:00"></div>
+   <div class="f"><label for="fdu">Duração</label><select id="fdu"><option value="30">30 min</option><option value="45">45 min</option><option value="60">1 h</option><option value="90">1 h 30</option><option value="120">2 h</option><option value="150">2 h 30</option><option value="180">3 h</option><option value="240">4 h</option><option value="300">5 h</option><option value="360">6 h</option></select></div>
    <div class="f"><label for="fo">Observações (alergias, cuidados, evolução da paciente)</label><textarea id="fo"></textarea></div>
    <button class="pri" id="save" style="width:100%">Adicionar horário</button>
    <p class="note" id="err" style="color:var(--danger)"></p>
@@ -179,7 +188,7 @@ input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;text-a
    <div class="phone" id="push"></div>
    <button id="sim" style="width:100%;margin-top:10px">Simular alerta das 06:00</button>
    <button id="alerta" class="pri" style="width:100%;margin-top:10px">Ativar alertas neste aparelho</button><p class="note" id="alertamsg"></p>
-   <p class="note">Cada pessoa recebe no celular a lista do dia: o administrador recebe tudo; cada cirurgião recebe as suas cirurgias e as observações do dia; a nutricionista recebe as suas consultas, com as observações das pacientes.</p>
+   <p class="note">Cada pessoa recebe no celular a lista do dia: o administrador recebe tudo; cada cirurgião recebe as suas cirurgias e as observações do dia; a nutricionista recebe as suas consultas, com as observações das pacientes; a recepção recebe tudo, como o administrador.</p>
   </section>
  </aside>
 </div>
@@ -187,10 +196,13 @@ input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;text-a
 <script>
 var SB=supabase.createClient('https://qvpnnovyohixtuppqefg.supabase.co','sb_publishable_QrUlNMxfCJ_6pnLRS81D5w_2LqSYjNI');
 var USERS=[],uid=null,shown=false;
-var ROLE={administrador:'adm',cirurgiao:'cir',nutricionista:'nut'},TIPO={cir:'cirurgia',pre:'pre_operatorio',pos:'pos_operatorio',nut:'consulta_nutricional'},REV={},ACAO={criado:'Criado',editado:'Editado',remarcado:'Remarcado',cancelado:'Cancelado'};
+var ROLE={administrador:'adm',cirurgiao:'cir',nutricionista:'nut',recepcao:'rec'},TIPO={cir:'cirurgia',pre:'pre_operatorio',pos:'pos_operatorio',nut:'consulta_nutricional'},REV={},ACAO={criado:'Criado',editado:'Editado',remarcado:'Remarcado',cancelado:'Cancelado'};
 for(var _k in TIPO)REV[TIPO[_k]]=_k;
+var STL={agendado:'Agendado',confirmado:'Confirmado',realizado:'Realizado'};
+function mins(t){var p=t.split(':');return +p[0]*60+ +p[1]}
+function fim(a){var x=mins(a.time)+(a.dur||60);return String(Math.floor(x/60)%24).padStart(2,'0')+':'+String(x%60).padStart(2,'0')}
 function EMAIL(n){return n.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z\s]/g,'').trim().replace(/\s+/g,'.')+'@agenda.example.com'}
-function erro(e){var m=(e&&e.message)||'';if((e&&e.code==='23505')||/duplicate|unique/i.test(m))return 'Já existe um atendimento deste profissional neste horário.';if(/row-level security|permission/i.test(m))return 'Você não tem permissão para esta ação.';return 'Erro: '+m}
+function erro(e){var m=(e&&e.message)||'';if((e&&e.code==='23P01')||/exclusion/i.test(m))return 'Este profissional já tem um atendimento que se sobrepõe a esse horário. Ajuste o horário ou a duração.';if((e&&e.code==='23505')||/duplicate|unique/i.test(m))return 'Já existe um atendimento deste profissional neste horário.';if(/row-level security|permission/i.test(m))return 'Você não tem permissão para esta ação.';return 'Erro: '+m}
 var PROCS=['Abdominoplastia','Lipoaspiração','Mamoplastia de aumento','Rinoplastia','Blefaroplastia','Lifting facial'];
 function iso(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 var base=new Date();
@@ -206,17 +218,17 @@ function renderDay(){
  $('title').textContent=cur.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'});
  var l=dayList(d);
  $('list').innerHTML=l.length?l.map(function(a){
-  return '<div class="slot" data-id="'+a.id+'" style="--c:'+col(a.s)+'"><time>'+a.time+'</time><div><b>'+esc(a.p)+'</b><span>'+esc(kindLabel(a))+' · '+nm(a.s)+'</span>'+(a.o?'<div class="alert">⚠ '+esc(a.o)+'</div>':'')+'</div>'+
+  return '<div class="slot" data-id="'+a.id+'" style="--c:'+col(a.s)+'"><time>'+a.time+'<small>até '+fim(a)+'</small></time><div><b>'+esc(a.p)+'</b><span>'+esc(kindLabel(a))+' · '+nm(a.s)+'</span><i class="st '+a.st+'">'+STL[a.st]+'</i>'+(a.o?'<div class="alert">⚠ '+esc(a.o)+'</div>':'')+'</div>'+
   (canEdit(a)?'<div class="acts"><button data-e="'+a.id+'">Editar</button><button class="del" data-d="'+a.id+'">Cancelar</button></div>':'<span class="tag">'+(a.s===me.id?'Seu atendimento':'Equipe')+'</span>')+'</div>'}).join('')
   :'<div class="empty">Nenhum atendimento neste dia. Use “Novo horário” para adicionar.</div>';
  pushPreview();
 }
 function pushPreview(){
- var l=dayList(iso(cur)).filter(function(a){return me.role==='adm'||a.s===me.id});
+ var l=dayList(iso(cur)).filter(function(a){return me.role==='adm'||me.role==='rec'||a.s===me.id});
  var h=cur.toLocaleDateString('pt-BR',{day:'numeric',month:'short'});
  if(!l.length){$('push').innerHTML='<div class="t">Plástica com Propósito · 06:00</div><p>Nenhum atendimento em '+h+' para você.</p>';return}
  $('push').innerHTML='<div class="t">Plástica com Propósito · 06:00</div><p><b>Hoje, '+h+': '+l.length+' atendimento'+(l.length>1?'s':'')+'</b></p>'+
-  l.map(function(a){return '<p>'+a.time+' · '+esc(a.p)+' · '+esc(kindLabel(a))+(me.role==='adm'?' · '+nm(a.s):'')+(a.o?'<br>⚠ '+esc(a.o):'')+'</p>'}).join('')+extra()}
+  l.map(function(a){return '<p>'+a.time+' · '+esc(a.p)+' · '+esc(kindLabel(a))+((me.role==='adm'||me.role==='rec')?' · '+nm(a.s):'')+(a.o?'<br>⚠ '+esc(a.o):'')+'</p>'}).join('')+extra()}
 function fill(){
  $('procs').innerHTML=PROCS.map(function(p){return '<option value="'+p+'">'}).join('')}
 function reset(){editing=null;$('npn').value='';$('npt').value='';$('fx').value='';$('fh').value='08:00';$('fo').value='';setKinds();$('formTitle').textContent='Novo horário';$('save').textContent='Adicionar horário';$('err').textContent=''}
@@ -225,16 +237,16 @@ $('next').onclick=function(){step(1)};
 $('today').onclick=function(){cur=new Date(base);render()};
 $('sim').onclick=function(){pushPreview();var b=$('push');b.style.outline='2px solid var(--plum)';setTimeout(function(){b.style.outline='none'},900)};
 $('save').onclick=async function(){
- var p=$('npn').value.trim(),ph=$('npt').value.trim(),x=$('fx').value.trim(),h=$('fh').value,s=$('fs').value,o=$('fo').value.trim(),k=$('ft').value,dt=$('fd').value;
+ var p=$('npn').value.trim(),ph=$('npt').value.trim(),x=$('fx').value.trim(),h=$('fh').value,s=$('fs').value,o=$('fo').value.trim(),k=$('ft').value,dt=$('fd').value,du=+$('fdu').value;
  if(!p||(k==='cir'&&!x)||!h||!dt){$('err').textContent='Preencha paciente, '+(k==='cir'?'procedimento, ':'')+'data e horário.';return}
- if(appts.some(function(a){return a.date===dt&&a.time===h&&a.s===s&&!a.canceled&&a.id!==editing})){$('err').textContent=nm(s)+' já tem um atendimento às '+h+'. Escolha outro horário.';return}
+ if(appts.some(function(a){return a.date===dt&&a.s===s&&!a.canceled&&a.id!==editing&&mins(h)<mins(a.time)+(a.dur||60)&&mins(a.time)<mins(h)+du})){$('err').textContent=nm(s)+' já tem um atendimento que se sobrepõe a esse horário. Ajuste o horário ou a duração.';return}
  $('save').disabled=true;$('err').textContent='';
  try{
   var ex=patients.filter(function(q){return norm(q.name)===norm(p)})[0],pid,r;
   if(ex){pid=ex.id;if(ph&&ph!==ex.phone){r=await SB.from('pacientes').update({telefone:ph}).eq('id',pid);if(r.error)throw r.error}}
   else{r=await SB.from('pacientes').insert({nome:p,telefone:ph||null}).select().single();if(r.error)throw r.error;pid=r.data.id}
   var cur0=dt;
-  var row={tipo:TIPO[k],paciente_id:pid,profissional_id:s,data:cur0,hora:h,procedimento:x||null,observacoes:o||null};
+  var row={tipo:TIPO[k],paciente_id:pid,profissional_id:s,data:cur0,hora:h,procedimento:x||null,observacoes:o||null,duracao_min:du};
   r=editing?await SB.from('atendimentos').update(row).eq('id',editing):await SB.from('atendimentos').insert(row);
   if(r.error)throw r.error;
   reset();tab='ag';cur=parse(dt);await load();
@@ -246,15 +258,16 @@ $('list').onclick=function(e){
  var g=t.closest('[data-go]');if(g){cur=parse(g.dataset.go);view='day';render();return}
  if(t.dataset.d){cancelAppt(t.dataset.d);return}
  if(t.dataset.e){var a=appts.filter(function(a){return a.id===t.dataset.e})[0];editing=a.id;
-  $('npn').value=a.p;$('npt').value=a.pid?pt(a.pid).phone:'';$('fx').value=a.x;$('fh').value=a.time;setKinds();$('ft').value=a.k||'cir';defResp();$('fs').value=a.s;$('fo').value=a.o||'';$('formTitle').textContent='Editar horário';$('save').textContent='Salvar alterações';$('fd').value=a.date;tab='novo';render()}};
+  $('npn').value=a.p;$('npt').value=a.pid?pt(a.pid).phone:'';$('fx').value=a.x;$('fh').value=a.time;setKinds();$('ft').value=a.k||'cir';defResp();$('fs').value=a.s;$('fdu').value=String(a.dur||60);$('fo').value=a.o||'';$('formTitle').textContent='Editar horário';$('save').textContent='Salvar alterações';$('fd').value=a.date;tab='novo';render()}};
 function col(id){var u=USERS.filter(function(u){return u.id===id})[0];return u&&u.color||'#777'}
 var KINDS={cir:'Cirurgia',pre:'Pré-operatório',pos:'Pós-operatório',nut:'Consulta nutricional'},ABR={pre:'pré',pos:'pós',nut:'nutri'};
 function kindLabel(a){var k=a.k||'cir';return k==='cir'?a.x:KINDS[k]+(a.x?' · '+a.x:'')}
-function canEdit(a){return me.role==='adm'||(me.role==='nut'&&a.s===me.id&&(a.k||'cir')!=='cir')}
-function defResp(){var k=$('ft').value,pool=USERS.filter(function(u){return k==='cir'?u.role==='cir':u.role==='nut'});
+function canEdit(a){return me.role==='adm'||me.role==='rec'||(me.role==='nut'&&a.s===me.id&&(a.k||'cir')!=='cir')}
+function canStatus(a){return me.role==='adm'||me.role==='rec'||a.s===me.id}
+function defResp(){var k=$('ft').value;if(!editing)$('fdu').value=k==='cir'?'120':'60';var pool=USERS.filter(function(u){return k==='cir'?u.role==='cir':u.role==='nut'});
  $('fs').innerHTML=pool.map(function(u){return '<option value="'+u.id+'">'+u.name+'</option>'}).join('');
  if(pool.some(function(u){return u.id===me.id}))$('fs').value=me.id}
-function setKinds(){var ks=me.role==='adm'?['cir','pre','pos','nut']:me.role==='cir'?['cir']:['pre','pos','nut'];
+function setKinds(){var ks=(me.role==='adm'||me.role==='rec')?['cir','pre','pos','nut']:me.role==='cir'?['cir']:['pre','pos','nut'];
  $('ft').innerHTML=ks.map(function(k){return '<option value="'+k+'">'+KINDS[k]+'</option>'}).join('');defResp()}
 var view='day';
 function parse(s){var p=s.split('-');return new Date(+p[0],+p[1]-1,+p[2])}
@@ -285,23 +298,44 @@ function render(){
 document.querySelectorAll('[data-v]').forEach(function(b){b.onclick=function(){view=b.dataset.v;render()}});
 $('goto').onclick=function(){try{this.showPicker()}catch(e){}};
 $('goto').onchange=function(){if($('goto').value){cur=parse($('goto').value);render()}};
-function fillLegend(){$('legend').innerHTML=USERS.filter(function(u){return u.role!=='adm'}).map(function(u){return '<span><i style="background:'+u.color+'"></i>'+u.name+'</span>'}).join('')}
+function fillLegend(){$('legend').innerHTML=USERS.filter(function(u){return u.role==='cir'||u.role==='nut'}).map(function(u){return '<span><i style="background:'+u.color+'"></i>'+u.name+'</span>'}).join('')}
 var patients=[];
 function pt(id){return patients.filter(function(p){return p.id===id})[0]||{name:'',phone:''}}
 function norm(s){return s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').trim()}
 function fillPts(sel){var _l=patients.slice().sort(function(a,b){return a.name.localeCompare(b.name,'pt-BR')}).map(function(p){return '<option value="'+esc(p.name)+'">'}).join('')}
 function hist(a,txt){(a.h=a.h||[]).push({n:++seq,t:new Date().toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}),who:me.name,txt:txt})}
-async function cancelAppt(id){var r=await SB.from('atendimentos').update({cancelado:true}).eq('id',id);if(r.error){$('err').textContent=erro(r.error);return}if(editing===id)reset();await load()}
+function cancelAppt(id){var a=appts.filter(function(x){return x.id===id})[0];if(!a)return;
+ $('dlg').innerHTML='<h3>Cancelar atendimento</h3><p>'+esc(a.p)+' · '+a.date.split('-').reverse().join('/')+' às '+a.time+'</p><label for="mot">Motivo do cancelamento</label><textarea id="mot" placeholder="Ex.: paciente remarcou, exames pendentes..."></textarea><p class="note" id="moterr" style="color:var(--danger)"></p><p><button class="pri" id="mok">Confirmar cancelamento</button> <button id="mno">Voltar</button></p>';
+ if(!$('dlg').open)$('dlg').showModal();$('mno').onclick=function(){$('dlg').close()};
+ $('mok').onclick=async function(){var mo=$('mot').value.trim();if(mo.length<3){$('moterr').textContent='Informe o motivo do cancelamento.';return}
+  var r=await SB.from('atendimentos').update({cancelado:true,motivo_cancelamento:mo}).eq('id',id);
+  if(r.error){$('moterr').textContent=erro(r.error);return}
+  $('dlg').close();if(editing===id)reset();await load()}}
 function showDetail(id){var a=appts.filter(function(x){return x.id===id})[0];if(!a)return;var ph=a.pid?pt(a.pid).phone:'';
- $('dlg').innerHTML='<h3>'+esc(a.p)+(a.canceled?' (cancelado)':'')+'</h3><p>'+esc(kindLabel(a))+'<br>'+a.date.split('-').reverse().join('/')+' às '+a.time+' · '+nm(a.s)+'</p><p>Telefone: '+(ph?esc(ph):'não informado')+'</p>'+(a.o?'<div class="alert">⚠ '+esc(a.o)+'</div>':'')+'<h4>Histórico</h4>'+((a.h||[]).map(function(e){return '<div class="hv">'+e.t+' · '+esc(e.who)+' · '+esc(e.txt)+'</div>'}).join('')||'<div class="hv">Sem alterações.</div>')+'<p><button id="cl">Fechar</button></p>';
- $('dlg').showModal();$('cl').onclick=function(){$('dlg').close()}}
+ var st=(!a.canceled&&canStatus(a))?'<div class="f"><label for="stsel">Status</label><select id="stsel">'+['agendado','confirmado','realizado'].map(function(k){return '<option value="'+k+'"'+(a.st===k?' selected':'')+'>'+STL[k]+'</option>'}).join('')+'</select></div>':'<p>Status: '+(a.canceled?'Cancelado':STL[a.st])+'</p>';
+ $('dlg').innerHTML='<h3>'+esc(a.p)+(a.canceled?' (cancelado)':'')+'</h3><p>'+esc(kindLabel(a))+'<br>'+a.date.split('-').reverse().join('/')+' às '+a.time+' (até '+fim(a)+') · '+nm(a.s)+'</p><p>Telefone: '+(ph?esc(ph):'não informado')+'</p>'+st+(a.canceled&&a.mot?'<p>Motivo do cancelamento: '+esc(a.mot)+'</p>':'')+(a.o?'<div class="alert">⚠ '+esc(a.o)+'</div>':'')+'<h4>Histórico</h4>'+((a.h||[]).map(function(e){return '<div class="hv">'+e.t+' · '+esc(e.who)+' · '+esc(e.txt)+'</div>'}).join('')||'<div class="hv">Sem alterações.</div>')+'<p><button id="cl">Fechar</button></p>';
+ if(!$('dlg').open)$('dlg').showModal();$('cl').onclick=function(){$('dlg').close()};
+ if($('stsel'))$('stsel').onchange=async function(){var r=await SB.from('atendimentos').update({status:$('stsel').value}).eq('id',id);if(r.error){alert(erro(r.error));return}await load();showDetail(id)}}
 function renderLog(){$('tabhi').hidden=me.role!=='adm';if(me.role!=='adm'&&tab==='hi')tab='ag';
- $('agpage').style.display=tab==='hi'?'none':'';document.querySelector('main').style.display=tab==='ag'?'':'none';$('secForm').style.display=tab==='novo'?'':'none';$('secAlert').style.display=tab==='alerta'?'':'none';document.querySelector('.side').style.display=(tab==='novo'||tab==='alerta')?'':'none';$('histpage').style.display=tab==='hi'?'':'none';
+ $('agpage').style.display=(tab==='hi'||tab==='pac')?'none':'';$('pacpage').style.display=tab==='pac'?'':'none';if(tab==='pac')renderPac();document.querySelector('main').style.display=tab==='ag'?'':'none';$('secForm').style.display=tab==='novo'?'':'none';$('secAlert').style.display=tab==='alerta'?'':'none';document.querySelector('.side').style.display=(tab==='novo'||tab==='alerta')?'':'none';$('histpage').style.display=tab==='hi'?'':'none';
  document.querySelectorAll('[data-t]').forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.t===tab))});if(me.role!=='adm')return;var ev=[];
  appts.forEach(function(a){(a.h||[]).forEach(function(e){ev.push({e:e,a:a})})});ev.sort(function(x,y){return y.e.n-x.e.n});
  $('log').innerHTML=ev.length?ev.map(function(o){return '<div class="lg" data-hid="'+o.a.id+'"><b>'+esc(o.e.txt)+'</b> · '+esc(o.a.p)+'<br><span>'+o.e.t+' · '+esc(o.e.who)+'</span></div>'}).join(''):'<p class="note">Nenhuma alteração registrada ainda.</p>'}
 function extra(){if(me.role!=='cir')return '';var o=dayList(iso(cur)).filter(function(a){return a.o&&a.s!==me.id});
  return o.length?'<p><b>Observações do dia</b></p>'+o.map(function(a){return '<p>⚠ '+esc(a.p)+': '+esc(a.o)+'</p>'}).join(''):''}
+function renderPac(){var q=norm($('psq').value||''),qd=q.replace(/\D/g,'');
+ var l=patients.filter(function(p){return !q||norm(p.name).indexOf(q)>=0||(qd&&(p.phone||'').replace(/\D/g,'').indexOf(qd)>=0)}).sort(function(a,b){return a.name.localeCompare(b.name,'pt-BR')});
+ $('plist').innerHTML=l.length?l.map(function(p){var n=appts.filter(function(a){return a.pid===p.id&&!a.canceled}).length;return '<div class="pc" data-pid="'+p.id+'"><b>'+esc(p.name)+'</b><span>'+esc(p.phone||'sem telefone')+' · '+n+' atendimento'+(n===1?'':'s')+'</span></div>'}).join(''):'<div class="empty">Nenhuma paciente encontrada.</div>'}
+function showPac(id){var p=pt(id),l=appts.filter(function(a){return a.pid===id}).sort(function(a,b){return a.date+a.time<b.date+b.time?1:-1});
+ $('dlg').innerHTML='<h3>Paciente</h3><div class="f"><label for="pn">Nome</label><input id="pn" value="'+esc(p.name).replace(/"/g,'&quot;')+'"></div><div class="f"><label for="pf">Telefone</label><input id="pf" type="tel" value="'+esc(p.phone||'').replace(/"/g,'&quot;')+'"></div><p class="note" id="perr" style="color:var(--danger)"></p><p><button class="pri" id="psv">Salvar</button> <button id="pcl">Fechar</button></p><h4>Atendimentos</h4>'+(l.map(function(a){return '<div class="pr" data-aid="'+a.id+'">'+a.date.split('-').reverse().join('/')+' · '+a.time+' · '+esc(kindLabel(a))+' · '+nm(a.s)+' · '+(a.canceled?'Cancelado':STL[a.st])+'</div>'}).join('')||'<div class="hv">Nenhum atendimento.</div>');
+ if(!$('dlg').open)$('dlg').showModal();$('pcl').onclick=function(){$('dlg').close()};
+ $('dlg').querySelectorAll('[data-aid]').forEach(function(x){x.onclick=function(){showDetail(x.dataset.aid)}});
+ $('psv').onclick=async function(){var n=$('pn').value.trim();if(n.length<2){$('perr').textContent='Informe o nome.';return}
+  var r=await SB.from('pacientes').update({nome:n,telefone:$('pf').value.trim()||null}).eq('id',id);
+  if(r.error){$('perr').textContent=(r.error.code==='23505'?'Já existe uma paciente com esse nome.':erro(r.error));return}
+  $('dlg').close();await load()}}
+$('psq').oninput=renderPac;
+$('plist').onclick=function(e){var c=e.target.closest('[data-pid]');if(c)showPac(c.dataset.pid)};
 fill();$('ft').onchange=defResp;
 var _s=document.querySelectorAll('.side>section');_s[0].id='secForm';_s[1].id='secAlert';
 $('fd').onclick=function(){try{this.showPicker()}catch(e){}};
@@ -314,11 +348,11 @@ async function load(){
  USERS=r[0].data.map(function(u){return{id:u.id,name:u.nome,role:ROLE[u.cargo],color:u.cor}});
  patients=r[1].data.map(function(p){return{id:p.id,name:p.nome,phone:p.telefone||''}});
  var hs={};r[3].data.forEach(function(e){(hs[e.atendimento_id]=hs[e.atendimento_id]||[]).push({n:e.id,t:new Date(e.feito_em).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}),who:nm(e.feito_por),txt:ACAO[e.acao]+(e.detalhe?': '+e.detalhe:'')})});
- appts=r[2].data.map(function(a){return{id:a.id,date:a.data,time:a.hora.slice(0,5),s:a.profissional_id,pid:a.paciente_id,p:pt(a.paciente_id).name,x:a.procedimento||'',o:a.observacoes||'',k:REV[a.tipo],canceled:a.cancelado,h:hs[a.id]||[]}});
+ appts=r[2].data.map(function(a){return{id:a.id,date:a.data,time:a.hora.slice(0,5),s:a.profissional_id,pid:a.paciente_id,p:pt(a.paciente_id).name,x:a.procedimento||'',o:a.observacoes||'',k:REV[a.tipo],canceled:a.cancelado,dur:a.duracao_min||60,st:a.status||'agendado',mot:a.motivo_cancelamento||'',h:hs[a.id]||[]}});
  me=USERS.filter(function(u){return u.id===uid})[0];
  if(!me){await SB.auth.signOut();$('lerr').textContent='Usuário sem acesso. Fale com a administração.';$('login').hidden=false;$('app').hidden=true;shown=false;return}
  if(!shown){shown=true;$('login').hidden=true;$('app').hidden=false;
-  $('whoami').textContent=me.name+' · '+({adm:'administrador',cir:'cirurgião',nut:'nutricionista'}[me.role]);
+  $('whoami').textContent=me.name+' · '+({adm:'administrador',cir:'cirurgião',nut:'nutricionista',rec:'recepção'}[me.role]);
   setKinds();fillLegend();statusAlerta();
   var tm;function later(){clearTimeout(tm);tm=setTimeout(load,400)}
   SB.channel('agenda').on('postgres_changes',{event:'*',schema:'public',table:'atendimentos'},later).on('postgres_changes',{event:'*',schema:'public',table:'pacientes'},later).subscribe()}
