@@ -71,6 +71,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}dialog h3{margin:0 0 8px}dialog h4{m
 [hidden]{display:none!important}
 #login{max-width:340px;margin:12vh auto;padding:24px;background:var(--surface);border:1px solid var(--line);border-radius:14px}
 .who{display:flex;gap:10px;align-items:center;min-width:0;font-size:14px}
+.grid{grid-template-columns:1fr!important}.side{max-width:520px}.tabs{flex-wrap:wrap}
 </style>
 </head>
 <body>
@@ -85,7 +86,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}dialog h3{margin:0 0 8px}dialog h4{m
  <div class="who"><span id="whoami"></span><button id="out">Sair</button></div>
 </header>
 <dialog id="dlg"></dialog>
-<nav class="tabs" aria-label="Seções"><button data-t="ag">Agenda</button><button data-t="hi" id="tabhi">Histórico de alterações</button></nav>
+<nav class="tabs" aria-label="Seções"><button data-t="ag">Agenda</button><button data-t="novo">Novo horário</button><button data-t="alerta">Notificações</button><button data-t="hi" id="tabhi">Histórico de alterações</button></nav>
 <section id="histpage" style="display:none"><h2>Histórico de alterações</h2><div id="log"></div></section>
 <div class="grid" id="agpage">
  <main>
@@ -109,6 +110,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}dialog h3{margin:0 0 8px}dialog h4{m
    <div class="f"><label for="fs">Profissional responsável</label><select id="fs"></select></div>
    <div class="f"><label for="npn">Paciente</label><input id="npn" placeholder="Nome completo" autocomplete="off"><input id="npt" type="tel" placeholder="Telefone com DDD" style="margin-top:6px"></div>
    <div class="f"><label for="fx">Procedimento ou foco do atendimento</label><input id="fx" list="procs" placeholder="Ex.: Abdominoplastia"><datalist id="procs"></datalist></div>
+   <div class="f"><label for="fd">Data</label><input id="fd" type="date"></div>
    <div class="f"><label for="fh">Horário</label><input id="fh" type="time" value="08:00"></div>
    <div class="f"><label for="fo">Observações (alergias, cuidados, evolução da paciente)</label><textarea id="fo"></textarea></div>
    <button class="pri" id="save" style="width:100%">Adicionar horário</button>
@@ -165,19 +167,19 @@ $('next').onclick=function(){step(1)};
 $('today').onclick=function(){cur=new Date(base);render()};
 $('sim').onclick=function(){pushPreview();var b=$('push');b.style.outline='2px solid var(--plum)';setTimeout(function(){b.style.outline='none'},900)};
 $('save').onclick=async function(){
- var p=$('npn').value.trim(),ph=$('npt').value.trim(),x=$('fx').value.trim(),h=$('fh').value,s=$('fs').value,o=$('fo').value.trim(),k=$('ft').value;
- if(!p||(k==='cir'&&!x)||!h){$('err').textContent='Preencha paciente, '+(k==='cir'?'procedimento e ':'')+'horário.';return}
- if(appts.some(function(a){return a.date===iso(cur)&&a.time===h&&a.s===s&&!a.canceled&&a.id!==editing})){$('err').textContent=nm(s)+' já tem um atendimento às '+h+'. Escolha outro horário.';return}
+ var p=$('npn').value.trim(),ph=$('npt').value.trim(),x=$('fx').value.trim(),h=$('fh').value,s=$('fs').value,o=$('fo').value.trim(),k=$('ft').value,dt=$('fd').value;
+ if(!p||(k==='cir'&&!x)||!h||!dt){$('err').textContent='Preencha paciente, '+(k==='cir'?'procedimento, ':'')+'data e horário.';return}
+ if(appts.some(function(a){return a.date===dt&&a.time===h&&a.s===s&&!a.canceled&&a.id!==editing})){$('err').textContent=nm(s)+' já tem um atendimento às '+h+'. Escolha outro horário.';return}
  $('save').disabled=true;$('err').textContent='';
  try{
   var ex=patients.filter(function(q){return norm(q.name)===norm(p)})[0],pid,r;
   if(ex){pid=ex.id;if(ph&&ph!==ex.phone){r=await SB.from('pacientes').update({telefone:ph}).eq('id',pid);if(r.error)throw r.error}}
   else{r=await SB.from('pacientes').insert({nome:p,telefone:ph||null}).select().single();if(r.error)throw r.error;pid=r.data.id}
-  var cur0=editing?appts.filter(function(a){return a.id===editing})[0].date:iso(cur);
+  var cur0=dt;
   var row={tipo:TIPO[k],paciente_id:pid,profissional_id:s,data:cur0,hora:h,procedimento:x||null,observacoes:o||null};
   r=editing?await SB.from('atendimentos').update(row).eq('id',editing):await SB.from('atendimentos').insert(row);
   if(r.error)throw r.error;
-  reset();await load();
+  reset();tab='ag';cur=parse(dt);await load();
  }catch(e){$('err').textContent=erro(e)}
  $('save').disabled=false};
 $('list').onclick=function(e){
@@ -186,7 +188,7 @@ $('list').onclick=function(e){
  var g=t.closest('[data-go]');if(g){cur=parse(g.dataset.go);view='day';render();return}
  if(t.dataset.d){cancelAppt(t.dataset.d);return}
  if(t.dataset.e){var a=appts.filter(function(a){return a.id===t.dataset.e})[0];editing=a.id;
-  $('npn').value=a.p;$('npt').value=a.pid?pt(a.pid).phone:'';$('fx').value=a.x;$('fh').value=a.time;setKinds();$('ft').value=a.k||'cir';defResp();$('fs').value=a.s;$('fo').value=a.o||'';$('formTitle').textContent='Editar horário';$('save').textContent='Salvar alterações'}};
+  $('npn').value=a.p;$('npt').value=a.pid?pt(a.pid).phone:'';$('fx').value=a.x;$('fh').value=a.time;setKinds();$('ft').value=a.k||'cir';defResp();$('fs').value=a.s;$('fo').value=a.o||'';$('formTitle').textContent='Editar horário';$('save').textContent='Salvar alterações';$('fd').value=a.date;tab='novo';render()}};
 function col(id){var u=USERS.filter(function(u){return u.id===id})[0];return u&&u.color||'#777'}
 var KINDS={cir:'Cirurgia',pre:'Pré-operatório',pos:'Pós-operatório',nut:'Consulta nutricional'},ABR={pre:'pré',pos:'pós',nut:'nutri'};
 function kindLabel(a){var k=a.k||'cir';return k==='cir'?a.x:KINDS[k]+(a.x?' · '+a.x:'')}
@@ -235,15 +237,17 @@ async function cancelAppt(id){var r=await SB.from('atendimentos').update({cancel
 function showDetail(id){var a=appts.filter(function(x){return x.id===id})[0];if(!a)return;var ph=a.pid?pt(a.pid).phone:'';
  $('dlg').innerHTML='<h3>'+esc(a.p)+(a.canceled?' (cancelado)':'')+'</h3><p>'+esc(kindLabel(a))+'<br>'+a.date.split('-').reverse().join('/')+' às '+a.time+' · '+nm(a.s)+'</p><p>Telefone: '+(ph?esc(ph):'não informado')+'</p>'+(a.o?'<div class="alert">⚠ '+esc(a.o)+'</div>':'')+'<h4>Histórico</h4>'+((a.h||[]).map(function(e){return '<div class="hv">'+e.t+' · '+esc(e.who)+' · '+esc(e.txt)+'</div>'}).join('')||'<div class="hv">Sem alterações.</div>')+'<p><button id="cl">Fechar</button></p>';
  $('dlg').showModal();$('cl').onclick=function(){$('dlg').close()}}
-function renderLog(){$('tabhi').hidden=me.role!=='adm';if(me.role!=='adm')tab='ag';
- $('agpage').style.display=tab==='ag'?'':'none';$('histpage').style.display=tab==='hi'?'':'none';
+function renderLog(){$('tabhi').hidden=me.role!=='adm';if(me.role!=='adm'&&tab==='hi')tab='ag';
+ $('agpage').style.display=tab==='hi'?'none':'';document.querySelector('main').style.display=tab==='ag'?'':'none';$('secForm').style.display=tab==='novo'?'':'none';$('secAlert').style.display=tab==='alerta'?'':'none';document.querySelector('.side').style.display=(tab==='novo'||tab==='alerta')?'':'none';$('histpage').style.display=tab==='hi'?'':'none';
  document.querySelectorAll('[data-t]').forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.t===tab))});if(me.role!=='adm')return;var ev=[];
  appts.forEach(function(a){(a.h||[]).forEach(function(e){ev.push({e:e,a:a})})});ev.sort(function(x,y){return y.e.n-x.e.n});
  $('log').innerHTML=ev.length?ev.map(function(o){return '<div class="lg" data-hid="'+o.a.id+'"><b>'+esc(o.e.txt)+'</b> · '+esc(o.a.p)+'<br><span>'+o.e.t+' · '+esc(o.e.who)+'</span></div>'}).join(''):'<p class="note">Nenhuma alteração registrada ainda.</p>'}
 function extra(){if(me.role!=='cir')return '';var o=dayList(iso(cur)).filter(function(a){return a.o&&a.s!==me.id});
  return o.length?'<p><b>Observações do dia</b></p>'+o.map(function(a){return '<p>⚠ '+esc(a.p)+': '+esc(a.o)+'</p>'}).join(''):''}
 fill();$('ft').onchange=defResp;
-var tab='ag';document.querySelectorAll('[data-t]').forEach(function(b){b.onclick=function(){tab=b.dataset.t;render()}});
+var _s=document.querySelectorAll('.side>section');_s[0].id='secForm';_s[1].id='secAlert';
+$('fd').onclick=function(){try{this.showPicker()}catch(e){}};
+var tab='ag';document.querySelectorAll('[data-t]').forEach(function(b){b.onclick=function(){tab=b.dataset.t;if(tab!=='novo'&&editing)reset();if(tab==='novo'&&!editing)$('fd').value=iso(cur);render()}});
 $('npn').oninput=function(){var e=patients.filter(function(p){return norm(p.name)===norm($('npn').value)})[0];if(e&&e.phone&&!$('npt').value)$('npt').value=e.phone};
 $('log').onclick=function(e){var c=e.target.closest('[data-hid]');if(c)showDetail(c.dataset.hid)};
 async function load(){
