@@ -119,6 +119,17 @@ dialog{border:none;border-radius:22px;box-shadow:0 30px 80px rgba(0,0,0,.22);pad
 .scroll{padding:4px 4px 28px;margin:-4px -4px -28px}
 .tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.tabs button{white-space:nowrap}
 @media(max-width:560px){.slot{grid-template-columns:60px 1fr}.acts{grid-column:2}.bar h2{font-size:27px}.tabs{gap:18px}}
+input[type=date],input[type=time]{display:block;width:100%;min-width:0;max-width:100%;min-height:46px}
+.f{min-width:0}.side>section{overflow:hidden}
+@media(max-width:700px){
+input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;text-align:left}
+.month{min-width:0;gap:4px;grid-template-columns:repeat(7,1fr)}
+.cell{min-height:62px;padding:5px;border-radius:10px}.cell b{font-size:12px;margin-bottom:3px}
+.cell .chip,.cell .chip.mine{font-size:0;line-height:0;width:7px;height:7px;padding:0;border:none;border-radius:50%;display:inline-block;margin:1px;background:var(--c,#999)}
+.cell .more{font-size:10px}.hd{font-size:9.5px;letter-spacing:.02em}
+.week{grid-template-columns:1fr;min-width:0}.col{min-height:0}
+.tabs{gap:13px}.tabs button{font-size:13.5px}
+}
 </style>
 </head>
 <body>
@@ -326,7 +337,7 @@ async function statusAlerta(){var m=$('alertamsg'),b=$('alerta');
  if(Notification.permission==='denied'){b.hidden=true;m.textContent='Notificações bloqueadas. No iPhone: Ajustes → Notificações → Agenda.';return}
  try{var rg=await navigator.serviceWorker.ready,sb=await rg.pushManager.getSubscription();
   if(sb&&Notification.permission==='granted'){var q=await SB.from('push_inscricoes').select('id').eq('endpoint',sb.endpoint);
-   if(q.data&&q.data.length){b.textContent='Alertas ativos neste aparelho';b.disabled=true;return}}}catch(e){}}
+   if(!(q.data&&q.data.length)){var j=sb.toJSON(),u=await SB.from('push_inscricoes').upsert({usuario_id:me.id,endpoint:j.endpoint,chaves:j.keys},{onConflict:'endpoint'});if(u.error)return}b.textContent='Alertas ativos neste aparelho';b.disabled=true;return}}catch(e){}}
 $('alerta').onclick=async function(){try{
   var pm=await Notification.requestPermission();if(pm!=='granted'){$('alertamsg').textContent='Permissão não concedida.';return}
   var rg=await navigator.serviceWorker.ready,sb=await rg.pushManager.getSubscription()||await rg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64(VAPID)});
